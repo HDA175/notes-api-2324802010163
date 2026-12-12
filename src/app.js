@@ -1,3 +1,4 @@
+const { register, metricsMiddleware } = require('./metrics');
 const express = require('express');
 const os = require('os');
 const mongoose = require('mongoose');
@@ -17,6 +18,7 @@ app.set('trust proxy', 1);
 
 // HTTP security headers
 app.use(helmet());
+app.use(metricsMiddleware);
 
 // Giới hạn kích thước JSON request
 app.use(express.json({ limit: '100kb' }));
@@ -75,5 +77,13 @@ app.use((err, req, res, next) => {
 
   res.status(500).json({ message: 'Lỗi máy chủ nội bộ' });
 });
+
+
+if (process.env.ENABLE_METRICS === 'true') {
+  app.get('/metrics', async (req, res) => {
+    res.set('Content-Type', register.contentType);
+    res.end(await register.metrics());
+  });
+}
 
 module.exports = app;
